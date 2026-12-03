@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ControllerHistory, getHistory, onHistoryChanged, Sample } from 'history';
 import { colorFor, displayFor, onSettingsChanged, resetController, saveSettings, setColor, setForController, settings, Settings, TOGGLES, DisplayKey } from 'settings';
-import { batteries } from 'battery';
+import { batteries, controllerIdentity } from 'battery';
 import { t as tr } from 'lang';
 
 // "rgb(r, g, b)" -> "#rrggbb", for the colour picker
@@ -270,6 +270,13 @@ function drainPerHour(entry: ControllerHistory) {
 	return { game: rate(game), idle: rate(idle), rough };
 }
 
+function IdentityLine({ serial }: { serial: string }) {
+	const id = controllerIdentity(serial);
+	if (!id) return null;
+	const text = id.mac ? `MAC ${id.mac}` : id.slot ? tr('Xbox Wireless Adapter, slot {n}', id.slot) : tr('Serial {n}', id.serial);
+	return <div style={{ marginTop: '3px', fontSize: '11px', color: '#8b929a' }}>{text}</div>;
+}
+
 // Small on/off switches for the parts of this controller's indicator in the top bar, with a way back
 // to the general settings (Millennium's plugin panel) once it has its own
 export function DisplaySwitches({ serial, only }: { serial?: string; only?: DisplayKey[] }) {
@@ -396,6 +403,7 @@ export default function ChartPanel({ serial }: { serial?: string }) {
 						) : (
 							<strong style={{ fontSize: '13px' }}>{entry?.name || 'Steam Controller'}</strong>
 						)}
+						{selected && <IdentityLine serial={selected} />}
 					</div>
 					<DisplaySwitches serial={selected} />
 				</div>

@@ -9,6 +9,8 @@ const ITALIAN: Record<string, string> = {
 	Percentage: 'Percentuale',
 	'Dot colour': 'Colore del pallino',
 	'Back to the LED colour set in Steam': 'Torna al colore del LED impostato in Steam',
+	'Xbox Wireless Adapter, slot {n}': 'Adattatore Xbox Wireless, slot {n}',
+	'Serial {n}': 'Seriale {n}',
 	'Scroll to zoom': 'Usa la rotella per lo zoom',
 	'Last {n} h': 'Ultime {n} h',
 	'Last {n} days': 'Ultimi {n} giorni',

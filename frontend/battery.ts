@@ -43,9 +43,44 @@ const SONY = 0x054c;
 
 // Levels Windows knows for Bluetooth controllers (Xbox ones), refreshed from the backend
 // steps: a level from the Xbox Wireless Adapter, which only knows empty, low, medium and full
-let windowsLevels: { name: string; level: number; steps?: boolean }[] = [];
+// id: the Bluetooth MAC, or "xinput-N" for the adapter's slot N
+interface WindowsLevel { id: string; name: string; level: number; steps?: boolean }
+let windowsLevels: WindowsLevel[] = [];
 const windowsBatteries = callable<[], string>('scb_windows_batteries');
 
+// Steam gives no id that leads to Windows' device (the MAC is not exposed), so each Xbox controller is paired
+// with a Windows reading once and keeps it while both stay connected. A new pairing takes the readings in the
+// order they appeared; readings that appeared together go to the controller whose last recorded level is closest.
+const pairs = new Map<string, string>();
+const steamSince = new Map<string, number>();
+const windowsSince = new Map<string, number>();
+let lastLevel: (key: string) => number | undefined = () => undefined;
+export function setLastLevelLookup(lookup: (key: string) => number | undefined) {
+	lastLevel = lookup;
+}
+
+function pairXbox(keys: string[], now: number): Map<string, WindowsLevel> {
+	const readings = windowsLevels.filter((w) => /xbox/i.test(w.name));
+	const byId = new Map(readings.map((w) => [w.id, w]));
+	for (const id of [...windowsSince.keys()]) if (!byId.has(id)) windowsSince.delete(id);
+	for (const w of readings) if (!windowsSince.has(w.id)) windowsSince.set(w.id, now);
+	for (const key of [...steamSince.keys()]) if (!keys.includes(key)) steamSince.delete(key);
+	for (const key of keys) if (!steamSince.has(key)) steamSince.set(key, now);
+	for (const [key, id] of [...pairs]) if (!keys.includes(key) || !byId.has(id)) pairs.delete(key);
+	const taken = new Set(pairs.values());
+	const free = readings.filter((w) => !taken.has(w.id)).sort((a, b) => windowsSince.get(a.id)! - windowsSince.get(b.id)!);
+	const waiting = keys.filter((k) => !pairs.has(k)).sort((a, b) => steamSince.get(a)! - steamSince.get(b)!);
+	for (const key of waiting) {
+		if (!free.length) break;
+		const first = windowsSince.get(free[0]!.id)!;
+		const together = free.filter((w) => windowsSince.get(w.id) === first);
+		const last = lastLevel(key);
+		const pick = last === undefined ? together[0]! : together.reduce((a, b) => (Math.abs(b.level - last) < Math.abs(a.level - last) ? b : a));
+		free.splice(free.indexOf(pick), 1);
+		pairs.set(key, pick.id);
+	}
+	return new Map([...pairs].map(([key, id]) => [key, byId.get(id)!]));
+}
 export function startWindowsBatteries(pollMs: number) {
 	const update = () =>
 		windowsBatteries()
@@ -53,7 +88,9 @@ export function startWindowsBatteries(pollMs: number) {
 				let value = JSON.parse(String(raw ?? '[]'));
 				// A JSON list sent back as a quoted string decodes to the string first
 				if (typeof value === 'string') value = JSON.parse(value);
-				windowsLevels = (Array.isArray(value) ? value : [value]).filter((v: any) => v && typeof v.level === 'number');
+				windowsLevels = (Array.isArray(value) ? value : [value])
+						.filter((v: any) => v && typeof v.level === 'number')
+						.map((v: any, i: number) => ({ ...v, id: String(v.id ?? `${v.name}-${i}`) }));
 			})
 			.catch(() => {});
 	update();
@@ -62,15 +99,16 @@ export function startWindowsBatteries(pollMs: number) {
 
 export function batteries(steamControllerOnly: boolean): ControllerBattery[] {
 	const list: any[] = (store()?.m_controllerList ?? []).filter((c: any) => c);
-	const xboxFromWindows = windowsLevels.filter((w) => /xbox/i.test(w.name));
-	let xboxUsed = 0;
+	const needsWindows = (c: any) => Number(c.unVendorID) === MICROSOFT && !c.bWireless && !c.bBluetooth;
+	const keyOf = (c: any) => controllerKey(String(c.strSerialNumber || `${c.unVendorID}-${c.unProductID}`));
+	const paired = pairXbox(list.filter(needsWindows).map(keyOf).filter(Boolean), Date.now());
 	// Player numbers follow Steam's controller order across every controller, wired ones included
 	return [...list]
 		.sort((a, b) => Number(a.nControllerIndex) - Number(b.nControllerIndex))
 		.map((c, i) => {
 			// Steam gets no level for Xbox controllers (it reports them as wired, at 100%): Windows'
-			// level is used instead, matched in order when there are several
-			const fromWindows = Number(c.unVendorID) === MICROSOFT && !c.bWireless && !c.bBluetooth ? xboxFromWindows[xboxUsed++] : undefined;
+			// level is used instead (see pairXbox)
+			const fromWindows = needsWindows(c) ? paired.get(keyOf(c)) : undefined;
 			return { c, player: i + 1, fromWindows };
 		})
 		// Wired controllers too when they have a real battery reading: PlayStation ones (Steam reads their level
@@ -80,7 +118,7 @@ export function batteries(steamControllerOnly: boolean): ControllerBattery[] {
 		.filter(({ c }) => !steamControllerOnly || STEAM_CONTROLLER_TYPES.has(Number(c.eControllerType)))
 		.map(({ c, player, fromWindows }) => ({
 			index: Number(c.nControllerIndex),
-			serial: controllerKey(String(c.strSerialNumber || `${c.unVendorID}-${c.unProductID}`)),
+			serial: keyOf(c),
 			// A name starting with "#" is one of Steam's untranslated text ids ("#controller_xboxone"), not a name
 			name: String(fromWindows?.name ?? (String(c.strName ?? '').startsWith('#') ? '' : c.strName ?? '')),
 			type: Number(c.eControllerType),
@@ -93,4 +131,17 @@ export function batteries(steamControllerOnly: boolean): ControllerBattery[] {
 		}))
 		// Not signed in yet: Steam reports a placeholder instead of the serial, which would make a controller of its own
 		.filter((c) => c.serial);
+}
+
+// What tells this controller apart, shown under its name in the options: the Bluetooth MAC of an Xbox
+// controller (from Windows), the Xbox Wireless Adapter's slot, or else Steam's serial number. Steam
+// itself exposes no MAC. Nothing while the controller is not connected.
+export function controllerIdentity(key: string): { mac?: string; slot?: number; serial?: string } | undefined {
+	const id = pairs.get(key);
+	const reading = id ? windowsLevels.find((w) => w.id === id) : undefined;
+	if (reading && /^[0-9a-f]{12}$/i.test(reading.id)) return { mac: reading.id.toUpperCase().match(/../g)!.join(':') };
+	const slot = reading && /^xinput-(\d)$/.exec(reading.id);
+	if (slot) return { slot: Number(slot[1]) + 1 };
+	const c = (store()?.m_controllerList ?? []).find((c: any) => c && controllerKey(String(c.strSerialNumber || `${c.unVendorID}-${c.unProductID}`)) === key);
+	return c?.strSerialNumber ? { serial: String(c.strSerialNumber) } : undefined;
 }

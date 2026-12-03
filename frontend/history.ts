@@ -1,5 +1,5 @@
 import { callable } from '@steambrew/client';
-import { batteries, ControllerBattery, controllerKey } from 'battery';
+import { batteries, ControllerBattery, controllerKey, setLastLevelLookup } from 'battery';
 
 // Per controller (by serial number): the level readings and the connection sessions.
 // A sample is [time ms, level 0-100, charging 0/1, 1 when the level is one of four steps (Xbox Wireless Adapter)]; a session is [connected ms, disconnected ms or 0 while connected].
@@ -273,6 +273,7 @@ export async function startHistory(pollMs: number) {
 	dropShortReadings();
 	dropPlaceholderHundreds();
 	prune(Date.now());
+	setLastLevelLookup((key) => history[key]?.samples.at(-1)?.[1]);
 	const tick = () =>
 		record(
 			batteries(false).filter((c) => !c.noLevel),

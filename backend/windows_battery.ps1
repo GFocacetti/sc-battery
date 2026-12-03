@@ -30,7 +30,7 @@ while (Get-Process -Name steam -ErrorAction SilentlyContinue) {
 		Where-Object { $_.FriendlyName -match 'controller|gamepad' } |
 		ForEach-Object {
 			$battery = Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName $batteryKey -ErrorAction SilentlyContinue
-			if ($battery -and $null -ne $battery.Data) { [pscustomobject]@{ name = $_.FriendlyName; level = [int]$battery.Data } }
+			if ($battery -and $null -ne $battery.Data) { [pscustomobject]@{ id = ($_.InstanceId -split '&')[-1]; name = $_.FriendlyName; level = [int]$battery.Data } }
 		})
 	$adapter = @()
 	if ($xinput) {
@@ -38,7 +38,7 @@ while (Get-Process -Name steam -ErrorAction SilentlyContinue) {
 			$info = New-Object ScBattery.XInput+BatteryInformation
 			# BATTERY_DEVTYPE_GAMEPAD; types 2 (alkaline) and 3 (NiMH) are wireless, 1 is a cable, 0 no controller
 			if ($xinput::XInputGetBatteryInformation($i, 0, [ref]$info) -eq 0 -and ($info.BatteryType -eq 2 -or $info.BatteryType -eq 3)) {
-				$adapter += [pscustomobject]@{ name = 'Xbox Wireless Controller'; level = $stepLevels[[Math]::Min(3, $info.BatteryLevel)]; steps = $true }
+				$adapter += [pscustomobject]@{ id = "xinput-$i"; name = 'Xbox Wireless Controller'; level = $stepLevels[[Math]::Min(3, $info.BatteryLevel)]; steps = $true }
 			}
 		}
 	}
