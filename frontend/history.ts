@@ -41,6 +41,14 @@ const pending = new Map<string, Sample>();
 
 export const getHistory = () => history;
 
+// Deletes a controller's whole history; if it connects again it starts a new one
+export function deleteHistory(serial: string) {
+	delete history[serial];
+	pending.delete(serial);
+	held.delete(serial);
+	changed();
+}
+
 export function onHistoryChanged(listener: () => void) {
 	listeners.add(listener);
 	return () => {

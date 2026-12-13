@@ -24,6 +24,10 @@ const ITALIAN: Record<string, string> = {
 	'No readings yet.': 'Ancora nessuna lettura.',
 	'Controller visibility': 'Visibilità controller',
 	'Show in the top bar': 'Mostra nella barra in alto',
+	Delete: 'Elimina',
+	'Delete {n}?': 'Eliminare {n}?',
+	'delete-controller':
+		'Vengono cancellati la sua cronologia della batteria e le sue impostazioni. Se è collegato o si ricollega, ricompare nell’elenco con una cronologia nuova.',
 	'Battery level not available': 'Livello della batteria non disponibile',
 	'Battery level not available over a USB cable': 'Livello della batteria non disponibile col cavo USB',
 	'xbox-usb-note': 'Col cavo USB il livello della batteria non si può leggere: collega il controller in Bluetooth.',
@@ -33,6 +37,8 @@ const ITALIAN: Record<string, string> = {
 };
 
 const ENGLISH: Record<string, string> = {
+	'delete-controller':
+		'Its battery history and its own settings are deleted. If it is connected or connects again, it comes back in the list with a new history.',
 	'xbox-usb-note': "Over a USB cable the battery level can't be read: connect the controller over Bluetooth.",
 	'xbox-usb-howto':
 		"Pair it in Windows' Bluetooth settings. Through the Xbox Wireless Adapter the level shows in four steps (empty, low, medium, full). Xbox One controllers older than model 1708 (2016) have no Bluetooth.",

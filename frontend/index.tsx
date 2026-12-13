@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { definePlugin, IconsModule, ToggleField } from '@steambrew/client';
-import { isHidden, loadSettings, onSettingsChanged, saveSettings, setShown, settings, Settings, TOGGLES } from 'settings';
+import { ConfirmModal, DialogButton, definePlugin, Field, IconsModule, showModal, Toggle, ToggleField } from '@steambrew/client';
+import { forgetController, isHidden, loadSettings, onSettingsChanged, saveSettings, setShown, settings, Settings, TOGGLES } from 'settings';
 import { batteries } from 'battery';
-import { getHistory, onHistoryChanged } from 'history';
+import { deleteHistory, getHistory, onHistoryChanged } from 'history';
 import { startTopBar } from 'topbar';
 import { loadLanguage, t as tr } from 'lang';
 
@@ -47,15 +47,34 @@ function ControllerList({ config }: { config: Settings }) {
 		<>
 			<div style={{ margin: '18px 0 4px', fontWeight: 'bold', textTransform: 'uppercase', fontSize: '12px', color: '#8b929a' }}>{tr('Controller visibility')}</div>
 			{[...names].map(([serial, name]) => (
-				<ToggleField
-					key={serial}
-					label={name || serial}
-					description={tr('Show in the top bar')}
-					checked={!isHidden(config, serial)}
-					onChange={(value: boolean) => setShown(serial, value)}
-				/>
+				<Field key={serial} label={name || serial} description={tr('Show in the top bar')}>
+					<div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+						<DialogButton style={{ minWidth: 'unset', width: 'auto', padding: '0 14px' }} onClick={(e: React.MouseEvent) => confirmDelete(serial, name || serial, e.currentTarget)}>
+							{tr('Delete')}
+						</DialogButton>
+						<Toggle value={!isHidden(config, serial)} onChange={(value: boolean) => setShown(serial, value)} />
+					</div>
+				</Field>
 			))}
 		</>
+	);
+}
+
+// Deletes a controller from the list, with its battery history and its own settings, after a confirmation.
+// One still connected comes straight back, with a new history.
+function confirmDelete(serial: string, name: string, from: Element) {
+	showModal(
+		<ConfirmModal
+			strTitle={tr('Delete {n}?', name)}
+			strDescription={tr('delete-controller')}
+			strOKButtonText={tr('Delete')}
+			bDestructiveWarning={true}
+			onOK={() => {
+				deleteHistory(serial);
+				forgetController(serial);
+			}}
+		/>,
+		from.ownerDocument?.defaultView ?? window,
 	);
 }
 

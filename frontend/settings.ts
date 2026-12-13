@@ -146,6 +146,15 @@ export function setColor(serial: string, color: string | undefined) {
 	return saveSettings({ ...current, colors });
 }
 
+// Forgets a controller's own switches and dot colour
+export function forgetController(serial: string) {
+	const perController = { ...current.perController };
+	delete perController[serial];
+	const colors = { ...current.colors };
+	delete colors[serial];
+	return saveSettings({ ...current, perController, colors });
+}
+
 export function resetController(serial: string) {
 	const perController = { ...current.perController };
 	delete perController[serial];
