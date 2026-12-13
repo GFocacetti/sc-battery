@@ -12,8 +12,6 @@ export interface Settings {
 	showPercent: boolean;
 	// Per controller (by serial number): its own choice for the switches above; missing ones follow the general setting
 	perController: Record<string, Partial<Record<DisplayKey, boolean>>>;
-	// Only Steam Controllers, or every wireless controller with a known battery level
-	steamControllerOnly: boolean;
 	// Per controller (by serial number): the colour chosen for its dot ("#rrggbb"); missing ones use the LED colour set in Steam
 	colors: Record<string, string>;
 }
@@ -25,7 +23,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	showGauge: true,
 	showPercent: true,
 	perController: {},
-	steamControllerOnly: true,
 	colors: {},
 };
 
@@ -74,7 +71,6 @@ export async function loadSettings() {
 		showPad: flag('showPad', mode !== 'percent'),
 		showGauge: flag('showGauge', mode !== 'percent'),
 		showPercent: flag('showPercent', mode !== 'icon'),
-		steamControllerOnly: flag('steamControllerOnly', DEFAULT_SETTINGS.steamControllerOnly),
 		perController: readPerController(stored.perController),
 		colors: Object.fromEntries(
 			Object.entries<unknown>(stored.colors && typeof stored.colors === 'object' ? (stored.colors as Record<string, unknown>) : {}).filter(
@@ -123,6 +119,16 @@ export function displayFor(config: Settings, serial: string): Record<DisplayKey,
 	const result = {} as Record<DisplayKey, boolean>;
 	for (const { key } of TOGGLES) result[key] = own[key] ?? config[key];
 	return result;
+}
+
+// A controller with every part of its indicator turned off is hidden from the top bar
+export const isHidden = (config: Settings, serial: string) => TOGGLES.every(({ key }) => !displayFor(config, serial)[key]);
+
+// Hides a controller (every part off) or shows it again with the general settings
+export function setShown(serial: string, shown: boolean) {
+	if (shown) return resetController(serial);
+	const own = Object.fromEntries(TOGGLES.map(({ key }) => [key, false])) as Record<DisplayKey, boolean>;
+	return saveSettings({ ...current, perController: { ...current.perController, [serial]: own } });
 }
 
 export function setForController(serial: string, key: DisplayKey, value: boolean) {

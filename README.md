@@ -2,7 +2,7 @@
 
 A Millennium plugin that shows the battery level of your controllers in the top bar of the Steam desktop client, the way Big Picture already does.
 
-**Tested controllers:** Steam Controller, PlayStation (DualShock 4) and Xbox. Steam Controllers are shown by default; turn off **Steam Controller only** for the others.
+**Tested controllers:** Steam Controller, PlayStation (DualShock 4) and Xbox.
 
 ## Features
 
@@ -28,7 +28,7 @@ The level comes from Steam itself (the same value Big Picture shows), as reporte
 
 ## Settings
 
-The general switches (colour, numbers, controller icons, battery, percentage, **Steam Controller only**) are in the plugin's settings in Millennium (pick **SC-Battery**).
+The general switches (colour, numbers, controller icons, battery, percentage) are in the plugin's settings in Millennium (pick **SC-Battery**). Below them, every controller seen so far has a switch to show or hide it in the top bar.
 
 Each controller can also have its own: open its chart and click **Options**. There you can pick the controller, switch the parts of its indicator on and off, choose the colour of its dot, and go back to the general settings with **Use general settings**.
 

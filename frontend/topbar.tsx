@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { findClassModule, IconsModule, Menu, showContextMenu } from '@steambrew/client';
 import { batteries, ControllerBattery, startWindowsBatteries, STEAM_CONTROLLER_TYPES } from 'battery';
-import { colorFor, displayFor, onSettingsChanged, settings, Settings } from 'settings';
+import { colorFor, displayFor, isHidden, onSettingsChanged, settings, Settings } from 'settings';
 import ChartPanel, { DisplaySwitches } from 'Chart';
 import { t as tr } from 'lang';
 import { startHistory } from 'history';
@@ -182,15 +182,17 @@ function NoLevelNote({ serial }: { serial: string }) {
 
 function Indicator() {
 	const [config, setConfig] = useState<Settings>(settings());
-	const [list, setList] = useState<ControllerBattery[]>(() => batteries(settings().steamControllerOnly));
+	const [all, setAll] = useState<ControllerBattery[]>(() => batteries());
 
 	useEffect(() => onSettingsChanged(setConfig) as unknown as () => void, []);
 	useEffect(() => {
-		const update = () => setList(batteries(config.steamControllerOnly));
+		const update = () => setAll(batteries());
 		update();
 		const timer = setInterval(update, POLL_MS);
 		return () => clearInterval(timer);
-	}, [config.steamControllerOnly]);
+	}, []);
+	// Hidden controllers (every part turned off) leave no trace, not even an empty spot to click
+	const list = all.filter((c) => !isHidden(config, c.serial));
 
 	if (!list.length) return null;
 	return (

@@ -22,9 +22,8 @@ const ITALIAN: Record<string, string> = {
 	'About {n} left': 'Circa {n} rimasto',
 	'Wait for more data for a more precise estimate.': 'Servono più dati per una stima più precisa.',
 	'No readings yet.': 'Ancora nessuna lettura.',
-	'Steam Controller only': 'Solo Steam Controller',
-	'When off, every wireless controller with a known battery level is shown.':
-		'Se spento, compare ogni controller senza fili di cui si conosce il livello della batteria.',
+	'Controller visibility': 'Visibilità controller',
+	'Show in the top bar': 'Mostra nella barra in alto',
 	'Battery level not available': 'Livello della batteria non disponibile',
 	'Battery level not available over a USB cable': 'Livello della batteria non disponibile col cavo USB',
 	'xbox-usb-note': 'Col cavo USB il livello della batteria non si può leggere: collega il controller in Bluetooth.',

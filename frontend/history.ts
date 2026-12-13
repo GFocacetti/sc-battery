@@ -276,7 +276,7 @@ export async function startHistory(pollMs: number) {
 	setLastLevelLookup((key) => history[key]?.samples.at(-1)?.[1]);
 	const tick = () =>
 		record(
-			batteries(false).filter((c) => !c.noLevel),
+			batteries().filter((c) => !c.noLevel),
 			Date.now(),
 		);
 	tick();

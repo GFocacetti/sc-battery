@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { definePlugin, IconsModule, ToggleField } from '@steambrew/client';
-import { loadSettings, onSettingsChanged, saveSettings, settings, Settings, TOGGLES } from 'settings';
+import { isHidden, loadSettings, onSettingsChanged, saveSettings, setShown, settings, Settings, TOGGLES } from 'settings';
+import { batteries } from 'battery';
+import { getHistory, onHistoryChanged } from 'history';
 import { startTopBar } from 'topbar';
 import { loadLanguage, t as tr } from 'lang';
 
@@ -20,12 +22,39 @@ function PluginPanel() {
 			{TOGGLES.map(({ key, label }) => (
 				<ToggleField key={key} label={tr(label)} checked={config[key]} onChange={(value: boolean) => saveSettings({ ...config, [key]: value })} />
 			))}
-			<ToggleField
-				label={tr('Steam Controller only')}
-				description={tr('When off, every wireless controller with a known battery level is shown.')}
-				checked={config.steamControllerOnly}
-				onChange={(value: boolean) => saveSettings({ ...config, steamControllerOnly: value })}
-			/>
+			<ControllerList config={config} />
+		</>
+	);
+}
+
+// Every controller seen so far (connected now or with a saved history), each with a switch to show or hide it
+// in the top bar. A hidden controller has nothing left to click there: this is the way to bring it back.
+function ControllerList({ config }: { config: Settings }) {
+	const [, refresh] = useState(0);
+	useEffect(() => {
+		const stop = onHistoryChanged(() => refresh((n) => n + 1));
+		const timer = setInterval(() => refresh((n) => n + 1), 5000);
+		return () => {
+			(stop as unknown as () => void)();
+			clearInterval(timer);
+		};
+	}, []);
+	const names = new Map<string, string>();
+	for (const [serial, entry] of Object.entries(getHistory())) names.set(serial, entry.name);
+	for (const c of batteries()) if (!names.get(c.serial)) names.set(c.serial, c.name);
+	if (!names.size) return null;
+	return (
+		<>
+			<div style={{ margin: '18px 0 4px', fontWeight: 'bold', textTransform: 'uppercase', fontSize: '12px', color: '#8b929a' }}>{tr('Controller visibility')}</div>
+			{[...names].map(([serial, name]) => (
+				<ToggleField
+					key={serial}
+					label={name || serial}
+					description={tr('Show in the top bar')}
+					checked={!isHidden(config, serial)}
+					onChange={(value: boolean) => setShown(serial, value)}
+				/>
+			))}
 		</>
 	);
 }

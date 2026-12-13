@@ -97,7 +97,7 @@ export function startWindowsBatteries(pollMs: number) {
 	setInterval(update, pollMs);
 }
 
-export function batteries(steamControllerOnly: boolean): ControllerBattery[] {
+export function batteries(): ControllerBattery[] {
 	const list: any[] = (store()?.m_controllerList ?? []).filter((c: any) => c);
 	const needsWindows = (c: any) => Number(c.unVendorID) === MICROSOFT && !c.bWireless && !c.bBluetooth;
 	const keyOf = (c: any) => controllerKey(String(c.strSerialNumber || `${c.unVendorID}-${c.unProductID}`));
@@ -115,7 +115,6 @@ export function batteries(steamControllerOnly: boolean): ControllerBattery[] {
 		// over USB as well), or any that Steam reports charging or below 100%. Xbox ones on USB show without a
 		// level (Steam gives them a fake 100%); other wired pads without a battery stay out
 		.filter(({ c, fromWindows }) => c.bWireless || c.bBluetooth || fromWindows || Number(c.unVendorID) === SONY || Number(c.unVendorID) === MICROSOFT || !!c.bCharging || (Number(c.ucBatteryLevel) > 0 && Number(c.ucBatteryLevel) < 100))
-		.filter(({ c }) => !steamControllerOnly || STEAM_CONTROLLER_TYPES.has(Number(c.eControllerType)))
 		.map(({ c, player, fromWindows }) => ({
 			index: Number(c.nControllerIndex),
 			serial: keyOf(c),

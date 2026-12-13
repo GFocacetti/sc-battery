@@ -318,7 +318,7 @@ export function DisplaySwitches({ serial, only }: { serial?: string; only?: Disp
 								<input
 									type="color"
 									title={tr('Dot colour')}
-									value={toHex(colorFor(config, serial, batteries(false).find((b) => b.serial === serial)?.led ?? '#ffffff'))}
+									value={toHex(colorFor(config, serial, batteries().find((b) => b.serial === serial)?.led ?? '#ffffff'))}
 									onClick={(e) => e.stopPropagation()}
 									onChange={(e) => setColor(serial, e.target.value)}
 									style={{ width: '20px', height: '16px', padding: 0, border: '1px solid rgba(255,255,255,0.25)', borderRadius: '3px', background: 'none', cursor: 'pointer' }}
