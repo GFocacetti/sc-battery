@@ -28,13 +28,13 @@ The level comes from Steam itself (the same value Big Picture shows), as reporte
 
 ## Settings
 
-The general switches (colour, numbers, controller icons, battery, percentage) are in the plugin's settings in Millennium (pick **SC-Battery**). Below them, every controller seen so far has a switch to show or hide it in the top bar.
+The general switches (colour, numbers, controller icons, battery, percentage) are in the plugin's settings in Millennium (pick **SC-Battery**). Below them, every controller seen so far has a switch to show or hide it in the top bar. **Delete** removes a controller from that list together with its battery history and its own settings.
 
 Each controller can also have its own: open its chart and click **Options**. There you can pick the controller, switch the parts of its indicator on and off, choose the colour of its dot, and go back to the general settings with **Use general settings**.
 
 ## Installing
 
-1. Download `sc-battery-0.1.5.zip` from the [latest release](../../releases/latest).
+1. Download `sc-battery-0.1.6.zip` from the [latest release](../../releases/latest).
 2. Extract it into `Steam\millennium\plugins`, so that you get `Steam\millennium\plugins\sc-battery\plugin.json`.
 3. Restart Steam and turn the plugin on in Millennium's plugin list.
 
