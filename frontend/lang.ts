@@ -25,6 +25,8 @@ const ITALIAN: Record<string, string> = {
 	'Controller visibility': 'Visibilità controller',
 	'Show in the top bar': 'Mostra nella barra in alto',
 	Delete: 'Elimina',
+	On: 'On',
+	Off: 'Off',
 	'Delete {n}?': 'Eliminare {n}?',
 	'delete-controller':
 		'Vengono cancellati la sua cronologia della batteria e le sue impostazioni. Se è collegato o si ricollega, ricompare nell’elenco con una cronologia nuova.',

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ConfirmModal, DialogButton, definePlugin, Field, IconsModule, showModal, Toggle, ToggleField } from '@steambrew/client';
+import { ConfirmModal, DialogButton, definePlugin, Field, IconsModule, showModal, Toggle } from '@steambrew/client';
 import { forgetController, isHidden, loadSettings, onSettingsChanged, saveSettings, setShown, settings, Settings, TOGGLES } from 'settings';
 import { batteries } from 'battery';
 import { deleteHistory, getHistory, onHistoryChanged } from 'history';
@@ -12,6 +12,16 @@ declare global {
 	}
 }
 
+// A switch with its state written beside it (Steam's own yes/no field is two OFF/ON buttons in newer clients)
+function Switch({ value, onChange }: { value: boolean; onChange: (value: boolean) => void }) {
+	return (
+		<div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+			<span style={{ minWidth: '28px', textAlign: 'right', color: value ? '#dcdedf' : '#8b929a' }}>{value ? tr('On') : tr('Off')}</span>
+			<Toggle value={value} onChange={onChange} />
+		</div>
+	);
+}
+
 // Millennium's plugin settings panel; the display switches are also above the chart
 function PluginPanel() {
 	const [config, setConfig] = useState<Settings>(settings());
@@ -20,7 +30,9 @@ function PluginPanel() {
 	return (
 		<>
 			{TOGGLES.map(({ key, label }) => (
-				<ToggleField key={key} label={tr(label)} checked={config[key]} onChange={(value: boolean) => saveSettings({ ...config, [key]: value })} />
+				<Field key={key} label={tr(label)}>
+					<Switch value={config[key]} onChange={(value) => saveSettings({ ...config, [key]: value })} />
+				</Field>
 			))}
 			<ControllerList config={config} />
 		</>
@@ -52,7 +64,7 @@ function ControllerList({ config }: { config: Settings }) {
 						<DialogButton style={{ minWidth: 'unset', width: 'auto', padding: '0 14px' }} onClick={(e: React.MouseEvent) => confirmDelete(serial, name || serial, e.currentTarget)}>
 							{tr('Delete')}
 						</DialogButton>
-						<Toggle value={!isHidden(config, serial)} onChange={(value: boolean) => setShown(serial, value)} />
+						<Switch value={!isHidden(config, serial)} onChange={(value) => setShown(serial, value)} />
 					</div>
 				</Field>
 			))}
